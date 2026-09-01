@@ -60,6 +60,7 @@ class FVScanner:
 
     # Regex per scene/show (con indentazione opzionale)
     _RE_SCENE = re.compile(r'^(\s*)(scene|show)\s+(.+)$')
+    _RE_ADD = re.compile(r'^\s*add\s+(["\'])(.+?)\1(?:\s|$)')
     # Regex per label (es. "label R10_CandyHomeLate:")
     _RE_LABEL = re.compile(r'^label\s+(\S+)\s*:')
     # Regex per definizioni image
@@ -150,6 +151,10 @@ class FVScanner:
           3. Se la definizione image referenzia un path esplicito, lo usa
         """
         # 1. Lookup diretto
+        literal_path = self.game_dir / name
+        if Path(name).suffix.lower() in IMAGE_EXTS and literal_path.is_file():
+            return literal_path
+
         key = self._normalize(name)
         if key in self._file_index:
             return self._file_index[key]
@@ -226,26 +231,31 @@ class FVScanner:
                 continue
 
             m = self._RE_SCENE.match(line)
-            if not m:
-                continue
+            if m:
+                rest = m.group(3).strip()
+                # Salta `expression` (show expression "..." as foo)
+                if rest.startswith('expression'):
+                    continue
 
-            rest = m.group(3).strip()
-            # Salta `expression` (show expression "..." as foo)
-            if rest.startswith('expression'):
-                continue
+                # Estrae il nome: token fino alla prima keyword Ren'Py
+                tokens = rest.split()
+                name_tokens = []
+                for tok in tokens:
+                    if tok in SCENE_KEYWORDS:
+                        break
+                    name_tokens.append(tok)
 
-            # Estrae il nome: token fino alla prima keyword Ren'Py
-            tokens = rest.split()
-            name_tokens = []
-            for tok in tokens:
-                if tok in SCENE_KEYWORDS:
-                    break
-                name_tokens.append(tok)
+                if not name_tokens:
+                    continue
 
-            if not name_tokens:
-                continue
-
-            name = ' '.join(name_tokens)
+                name = ' '.join(name_tokens)
+            else:
+                add_match = self._RE_ADD.match(line)
+                if not add_match:
+                    continue
+                name = add_match.group(2)
+                if '/' in name and not name.lower().startswith('images/'):
+                    continue
 
             # Salta nomi esclusi
             if name.lower() in EXCLUDE_NAMES:
