@@ -727,9 +727,13 @@ class AssociateDialog(QDialog):
             QMessageBox.warning(self, self.tr['error_title'], self.tr['dlg_only_webm'])
             return
         self.loop = self.chk_loop.isChecked()
-        # Estrai automaticamente l'ultimo fotogramma se non c'e' gia'
-        if self.last_frame_path is None or not self.last_frame_path.exists():
+        # Estrai l'ultimo fotogramma solo se non c'e' loop: con loop=True
+        # il video si ripete e il last frame non serve.
+        if not self.loop and (self.last_frame_path is None or not self.last_frame_path.exists()):
             self._extract_last_frame()
+        elif self.loop:
+            # Loop attivo: nessun last frame necessario
+            self.last_frame_path = None
         super().accept()
 
 

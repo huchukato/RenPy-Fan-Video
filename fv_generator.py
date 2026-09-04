@@ -386,10 +386,12 @@ class FVGenerator:
             if self.screen_size:
                 movie_args.append(f'size=({self.screen_size[0]}, {self.screen_size[1]})')
 
-            if last_frame_renpy:
+            # last frame e loop=False solo se l'utente ha scelto non-loop.
+            # Con loop=True il video si ripete e il last frame non serve
+            # nel Movie (rimane copiato su disco ma non referenziato).
+            if last_frame_renpy and not entry.loop:
                 movie_args.append(f'image="{last_frame_renpy}"')
-                movie_args.append('loop=False')
-            elif not entry.loop:
+            if not entry.loop:
                 movie_args.append('loop=False')
 
             movie_call = f"Movie({', '.join(movie_args)})"
