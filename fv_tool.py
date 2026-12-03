@@ -745,7 +745,8 @@ class FanVideoTool(QMainWindow):
         super().__init__()
         self.lang = 'en'
         self.tr = TRANSLATIONS[self.lang]
-        self.setWindowIcon(_app_icon())
+        if sys.platform != "darwin":
+            self.setWindowIcon(_app_icon())
         self.resize(1100, 720)
         self.game_path: Path | None = None
         self.game_dir: Path | None = None
@@ -2696,7 +2697,8 @@ def main():
 
     app = QApplication(sys.argv)
     app.setApplicationName("RenPy-Fan-Video")
-    app.setWindowIcon(_app_icon())
+    if sys.platform != "darwin":
+        app.setWindowIcon(_app_icon())
     window = FanVideoTool()
     window.show()
     sys.exit(app.exec())
