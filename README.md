@@ -1,5 +1,7 @@
 # RenPy-Fan-Video
 
+[![ko-fi](https://ko-fi.com/img/githubbutton_sm.svg)](https://ko-fi.com/S6S21U9QDE)
+
 Standalone PySide6 tool to create fan video patches for Ren'Py games.
 
 ## What it does
