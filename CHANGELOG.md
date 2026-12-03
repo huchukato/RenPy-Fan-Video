@@ -2,7 +2,14 @@
 
 ## [0.2.2]
 
+### Fixed
+
+- `.rpa` re-extraction: a stale `.rpa.extracted` marker could skip extraction and delete the archive even when the extracted files were gone (e.g. after a game update), losing the game scripts. The marker now records the extracted file list and re-extracts when verification fails or the archive is newer.
+- App display name without hyphens ("RenPy Fan Video") in window title and About.
+
 ### Added
+
+- Scan log warns when game scripts seem to be missing (few script files despite extracted-archive markers).
 
 - Automated release builds via GitHub Actions: DMG (macOS), ZIP (Windows) and TAR.GZ (Linux) published on GitHub Releases.
 

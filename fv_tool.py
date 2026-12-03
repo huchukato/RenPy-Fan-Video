@@ -117,7 +117,7 @@ def _app_icon() -> QIcon:
 # ====================================================================== #
 TRANSLATIONS = {
     'en': {
-        'title': "RenPy-Fan-Video",
+        'title': "RenPy Fan Video",
         'tab_game': "1. Game",
         'tab_gallery': "2. Gallery",
         'tab_patch': "3. Patch",
@@ -138,6 +138,7 @@ TRANSLATIONS = {
         'extract_failed': ".rpa extraction failed",
         'decompiling_rpyc': "Decompiling .rpyc files...",
         'decompile_failed': ".rpyc decompilation failed",
+        'warn_missing_scripts': "Warning: game scripts seem to be missing ({} script files found, but .rpa archives are marked as already extracted). The scan will find few or no images - restore the game files and try again.",
         'scanning_images': "Scanning static images...",
         'found_images': "Found {} used images",
         # Tab 2 - Gallery
@@ -262,7 +263,7 @@ TRANSLATIONS = {
         'language': "Language",
     },
     'it': {
-        'title': "RenPy-Fan-Video",
+        'title': "RenPy Fan Video",
         'tab_game': "1. Gioco",
         'tab_gallery': "2. Galleria",
         'tab_patch': "3. Patch",
@@ -282,6 +283,7 @@ TRANSLATIONS = {
         'extract_failed': "Estrazione .rpa fallita",
         'decompiling_rpyc': "Decompilazione .rpyc in corso...",
         'decompile_failed': "Decompilazione .rpyc fallita",
+        'warn_missing_scripts': "Attenzione: gli script del gioco sembrano mancare ({} file script trovati, ma gli .rpa risultano gia' estratti). La scansione trovera' poche o nessuna immagine - ripristina i file del gioco e riprova.",
         'scanning_images': "Scansione immagini statiche...",
         'found_images': "Trovate {} immagini usate",
         'search_placeholder': "Cerca per nome...",
@@ -401,7 +403,7 @@ TRANSLATIONS = {
         'language': "Lingua",
     },
     'es': {
-        'title': "RenPy-Fan-Video",
+        'title': "RenPy Fan Video",
         'tab_game': "1. Juego",
         'tab_gallery': "2. Galeria",
         'tab_patch': "3. Patch",
@@ -421,6 +423,7 @@ TRANSLATIONS = {
         'extract_failed': "Extraccion .rpa fallida",
         'decompiling_rpyc': "Descompilando archivos .rpyc...",
         'decompile_failed': "Descompilacion .rpyc fallida",
+        'warn_missing_scripts': "Atencion: los scripts del juego parecen faltar ({} archivos de script encontrados, pero los .rpa estan marcados como extraidos). El escaneo encontrara pocas o ninguna imagen - restaura los archivos del juego e intentalo de nuevo.",
         'scanning_images': "Escaneando imagenes estaticas...",
         'found_images': "Encontradas {} imagenes usadas",
         'search_placeholder': "Buscar por nombre...",
@@ -585,6 +588,14 @@ class AnalyzeWorker(QObject):
             if not ok:
                 self.error.emit(self.tr['decompile_failed'])
                 return
+
+            # Avviso: archivi marcati come estratti ma script quasi assenti
+            # (contenuto perso dopo l'estrazione, es. update del gioco)
+            markers = list(extractor.output_dir.glob("*.rpa.extracted"))
+            n_scripts = len(list(extractor.output_dir.rglob("*.rpyc"))) + \
+                len(extractor.get_rpy_files())
+            if markers and n_scripts < 20:
+                self.log.emit(self.tr['warn_missing_scripts'].format(n_scripts))
 
             # Fase 3: scansione (60-100%)
             self.log.emit(self.tr['scanning_images'])
@@ -1022,7 +1033,7 @@ class FanVideoTool(QMainWindow):
             self.lbl_logo.setPixmap(pix.scaled(40, 40, Qt.KeepAspectRatio, Qt.SmoothTransformation))
             top_bar.addWidget(self.lbl_logo)
 
-        self.lbl_title = QLabel("RenPy-Fan-Video")
+        self.lbl_title = QLabel("RenPy Fan Video")
         f = self.lbl_title.font()
         f.setBold(True)
         f.setPointSize(f.pointSize() + 4)
@@ -2696,7 +2707,7 @@ def main():
     multiprocessing.freeze_support()
 
     app = QApplication(sys.argv)
-    app.setApplicationName("RenPy-Fan-Video")
+    app.setApplicationName("RenPy Fan Video")
     if sys.platform != "darwin":
         app.setWindowIcon(_app_icon())
     window = FanVideoTool()

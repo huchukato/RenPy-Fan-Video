@@ -7,6 +7,7 @@ Riusa la logica di RenPy-WTForge/wt_extractor.py, adattata per il tool
 di generazione patch video.
 """
 
+import json
 import os
 import sys
 import subprocess
@@ -94,11 +95,30 @@ class FVExtractor:
     def _is_extracted(self, rpa_file):
         return self._rpa_marker(rpa_file).exists()
 
-    def _mark_extracted(self, rpa_file):
+    def _file_snapshot(self):
+        return {str(p.relative_to(self.output_dir))
+                for p in self.output_dir.rglob("*") if p.is_file()}
+
+    def _mark_extracted(self, rpa_file, files):
         try:
-            self._rpa_marker(rpa_file).touch()
+            self._rpa_marker(rpa_file).write_text(
+                json.dumps({"files": sorted(files)}))
         except Exception:
             pass
+
+    def _extraction_valid(self, rpa_file):
+        """True se il marker e' affidabile: l'archivio non e' stato
+        sostituito dopo l'estrazione e i file estratti esistono ancora."""
+        marker = self._rpa_marker(rpa_file)
+        try:
+            if rpa_file.stat().st_mtime > marker.stat().st_mtime:
+                return False
+            files = json.loads(marker.read_text()).get("files")
+        except Exception:
+            return False
+        if not files:
+            return False
+        return all((self.output_dir / rel).exists() for rel in files)
 
     def extract_rpa_files(self, progress_callback=None):
         """Estrae tutti i .rpa nella directory game.
@@ -123,15 +143,18 @@ class FVExtractor:
                 progress_callback(i + 1, len(rpa_files))
 
             if self._is_extracted(rpa_file):
-                self.log(f"Gia' estratto, salto: {rpa_file.name}")
-                try:
-                    rpa_file.unlink()
-                except Exception as e:
-                    self.log(f"Avviso: impossibile rimuovere {rpa_file.name}: {e}")
-                continue
+                if self._extraction_valid(rpa_file):
+                    self.log(f"Gia' estratto, salto: {rpa_file.name}")
+                    try:
+                        rpa_file.unlink()
+                    except Exception as e:
+                        self.log(f"Avviso: impossibile rimuovere {rpa_file.name}: {e}")
+                    continue
+                self.log(f"Contenuto di {rpa_file.name} mancante o archivio aggiornato: riestraggo")
 
             self.log(f"Estrazione di {rpa_file.name}...")
             try:
+                before = self._file_snapshot()
                 result = subprocess.run(
                     [_get_python_executable(), str(rpatool_path), '-x',
                      str(rpa_file), '-o', str(self.output_dir)],
@@ -140,13 +163,14 @@ class FVExtractor:
                 if result.returncode != 0:
                     self.log(f"Errore nell'estrazione di {rpa_file.name}: {result.stderr}")
                     return False
+                new_files = self._file_snapshot() - before
             except Exception as e:
                 self.log(f"Errore durante l'estrazione: {e}")
                 return False
 
             try:
                 rpa_file.unlink()
-                self._mark_extracted(rpa_file)
+                self._mark_extracted(rpa_file, new_files)
                 self.log(f"Estratto e rimosso: {rpa_file.name}")
             except Exception as e:
                 self.log(f"Avviso: impossibile rimuovere {rpa_file.name}: {e}")
