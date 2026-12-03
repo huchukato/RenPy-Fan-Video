@@ -1,5 +1,11 @@
 # Changelog
 
+## [0.2.2]
+
+### Added
+
+- Automated release builds via GitHub Actions: DMG (macOS), ZIP (Windows) and TAR.GZ (Linux) published on GitHub Releases.
+
 ## [0.2.1]
 
 ### Fixed
