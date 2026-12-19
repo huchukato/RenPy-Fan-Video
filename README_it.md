@@ -1,5 +1,7 @@
 # RenPy-Fan-Video
 
+![RenPy-Fan-Video](img/banner.jpeg)
+
 Tool standalone (PySide6) per creare patch video per giochi Ren'Py.
 
 ## Cosa fa
